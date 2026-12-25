@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>THINISSA EXPERIENCE</title>
+<meta name="claude:search" content="Borne d’accueil d’une maison d’hôtes à Cap Zebib, en Tunisie. Le voyageur touche son besoin (manger, il me manque, la mer, jouer, ce soir, un souci), lit la réponse et demande au concierge. Écran de veille animé, astuces laissées par les voyageurs, karaoké, cadres photo, espace équipe. Style blanc, bleu et rose.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M4 32V16a12 12 0 0 1 24 0v16z' fill='%230f47c9'/%3E%3Ccircle cx='16' cy='17' r='5' fill='%23ffc93c'/%3E%3C/svg%3E">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="font/bodoni.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="font/jost.woff2">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="guest">
+  <main id="page"></main>
+  <nav id="bar" aria-label="Navigation">
+    <button data-go="#touche"><svg viewBox="0 0 24 24"><path d="M12 20S3.500 15 3.500 8.800A4.600 4.600 0 0 1 12 6.500a4.600 4.600 0 0 1 8.500 2.300C20.500 15 12 20 12 20z"/></svg>Votre touche</button>
+    <button data-act="rhouma" class="ask"><svg viewBox="0 0 24 24"><path d="M4 20l1.300-4A8 8 0 1 1 8 18.800z"/></svg><span>Une demande ?<small>Rhouma répond</small></span><b id="cBadge" hidden></b></button>
+    <button data-act="studio"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>Photo</button>
+  </nav>
+</div>
+<div id="team" hidden></div>
+<dialog id="stage" aria-label="Jeu"></dialog>
+<dialog id="studio" aria-label="Studio photo"></dialog>
+<dialog id="sheet"><div id="sheetIn"></div></dialog>
+<div id="hello" hidden></div>
+<div id="nudge" role="alert" hidden></div>
+<div id="veille" hidden role="button" tabindex="0" aria-label="Écran de veille, touchez pour commencer">
+  <div id="vs"></div>
+  <div class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <header><span class="brand">Thinissa</span><p><span id="vnow"></span><small>Coucher du soleil <span id="vsun"></span></small></p></header>
+  <p class="touch">Touchez l’écran</p>
+</div>
+<div id="screen" hidden></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script defer src="qr.js"></script>
+<script defer src="content.js"></script>
+<script defer src="store.js"></script>
+<script defer src="app.js"></script>
+<script defer src="play.js"></script>
+<script defer src="studio.js"></script>
+<script defer src="admin.js"></script>
+<script defer src="start.js"></script>
+</body>
+</html>
