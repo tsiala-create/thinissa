@@ -20,6 +20,10 @@ Un hébergeur Docker ou Node, avec un **disque persistant** monté sur DATA_DIR 
 | NOTIFY_URL | Facultatif : adresse https qui reçoit chaque demande en texte simple |
 | HA_URL et HA_TOKEN | Facultatif : Home Assistant, pour l'éclairage |
 
+## Ouvrir sur Netlify
+
+Importer le dépôt : `netlify.toml` règle tout. Cette version n'a pas de serveur : réponses, demandes et photos restent sur l'appareil, et l'espace équipe s'ouvre sans mot de passe, sur les seules données de cet appareil. Pour partager entre tablette, téléphones et TV, utiliser le serveur ci-dessus.
+
 ## À chaque séjour
 
 1. Espace équipe, « Séjour » : saisir le nom, ouvrir le séjour. Un code est créé.

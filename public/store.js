@@ -1,6 +1,7 @@
 /* Couche de données. Une seule interface, trois supports :
    - "server"  : le serveur de la maison (server.mjs) – base SQLite, accès par code de séjour ;
    - "claude"  : la page publiée sur claude.ai – base partagée de la page ;
+   - "local"   : site sans serveur (Netlify) – tout reste dans la mémoire de l'appareil ;
    - "preview" : aucun support disponible, rien n'est conservé. */
 window.Store = (() => {
   const COLS=['cards','config','partners','requests','reviews','photos','live','players','scores','votes','frames'];
@@ -62,9 +63,19 @@ window.Store = (() => {
       es.onmessage=e=>{const m=JSON.parse(e.data);if(m.reload)return location.reload();m.data?docs.set(m.path,m.data):docs.delete(m.path);emit(m.path.split('/')[0])}}
     return true}
 
+  /* Sans serveur : une petite base dans le navigateur (IndexedDB), propre à chaque appareil. */
+  async function localMode(){
+    const d=await new Promise((ok,no)=>{const r=indexedDB.open('thinissa',1);r.onupgradeneeded=()=>r.result.createObjectStore('docs');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+    const run=(m,f)=>new Promise((ok,no)=>{const t=d.transaction('docs',m),r=f(t.objectStore('docs'));t.oncomplete=()=>ok(r?.result);t.onerror=t.onabort=()=>no(Error('La mémoire de cet appareil est pleine. Retirez des photos.'))});
+    const ks=await run('readonly',s=>s.getAllKeys()),vs=await run('readonly',s=>s.getAll());ks.forEach((k,i)=>docs.set(k,vs[i]));
+    S.mode='local';S.admin=S.canWrite=S.canUpload=true;navigator.storage?.persist?.().catch(()=>{});
+    w={set:async(p,x)=>{await run('readwrite',s=>s.put(x,p))},del:async p=>{await run('readwrite',s=>s.delete(p))},removeFile:async()=>{},
+      upload:async b=>{if(!/^image\//.test(b.type))throw Error('Les vidéos demandent la version serveur.');return{id:'',url:await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)})}}};
+    return true}
+
   S.start=async()=>{
     let ok=false;
-    try{ok=window.claude?.use?await claudeMode():await serverMode()}catch(e){console.error(e)}
+    try{ok=document.querySelector('meta[name=thinissa-local]')?await localMode():window.claude?.use?await claudeMode():await serverMode()}catch(e){console.error(e)}
     if(!ok){S.mode='preview';S.admin=true;S.canWrite=true}
     emit('all')};
   return S})();
