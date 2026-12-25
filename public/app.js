@@ -5,7 +5,7 @@ const h=(s,...v)=>({__h:s.reduce((a,x,i)=>a+x+(i<v.length?out(v[i]):''),'')});
 const out=v=>v==null||v===false?'':Array.isArray(v)?v.map(out).join(''):v.__h!==undefined?v.__h:esc(v);
 const put=(el,t)=>{el.innerHTML=out(t)};
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
-const own=n=>/^\/_blob\/|^files\//.test(n||'');
+const own=n=>/^\/_blob\/|^files\/|^data:(image|video)\//.test(n||'');
 const small=n=>own(n)?n:'';
 const img=small;
 let tt;const toast=m=>{const t=$('#toast');if($('#sheet').open)$('#sheet').append(t);else document.body.append(t);t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),4200)};
