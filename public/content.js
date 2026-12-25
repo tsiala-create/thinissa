@@ -10,6 +10,8 @@ window.CATS=[
   {id:'souci',title:'Un souci ?',line:'Courant, piscine, Wi-Fi',icon:'buoy',tone:'sand'}
 ];
 window.BASKET=[['charbon','Charbon','fire'],['glacons','Glaçons','ice'],['eau','Eau','water'],['pain','Pain','bread'],['chaussures','Chaussures de plage','shoe'],['ballons','Ballon','ball']];
+/* Ce que Rhouma voit et entend, sans avoir à lire : [image, mots en arabe]. */
+window.SIGNS={charbon:['🔥','فحم'],glacons:['🧊','ثلج'],eau:['💧','ماء'],pain:['🥖','خبز'],chaussures:['👟','أحذية للبحر'],ballons:['⚽','كرة'],manque:['🛒','مشتريات'],panier:['🥗','سلاطة وتسطيرة وبطاطا'],crevettes:['🦐','قمبري ومقرونة'],poisson:['🐟','حوت'],bbq:['🍖','لحم مشوي وفحم'],kemia:['🍢','كمية'],pizza:['🍕','بيتزا'],'manara-livre':['🍲','ماكلة من المنارة'],manara:['🍽️','طاولة في المنارة'],'domaine-cap-zebib':['🍽️','طاولة في دومان كاب زبيب'],demna:['🍽️','طاولة في دومان دمنة'],plage:['🏖️','الطريق للبحر'],marche:['🚶','المشية وقت الغروب'],criques:['🏝️','الشواطئ الصغيرة'],kayak:['🛶','كاياك'],bateau:['🚤','خرجة في البحر'],plongee:['🤿','غوص'],'diner-piscine':['🍖','عشاء مشوي بجانب المسبح'],'diner-tunisien':['🍲','عشاء تونسي'],'diner-kemia':['🍢','كمية للعشاء'],'diner-film':['🍕','بيتزا وفيلم'],coupure:['⚡','الضو مقصوص'],piscine:['🏊','تنظيف المسبح'],urgence:['🚨','حالة مستعجلة، اتصل حالا'],autre:['💬','رسالة'],essai:['👋','تجربة']};
 window.QUICK=[['Glaçons','ice','#manque'],['Kémia','plate','kemia'],['Karaoké','mic','karaoke'],['La plage','wave','plage'],['Barbecue','fire','bbq'],['Coupure','bolt','coupure'],['Wi-Fi','wifi','wifi']];
 {
 const c=(cat,grp,id,title,icon,type,o={})=>({cat,grp,id,title,icon,type,img:'',...o});

@@ -1,7 +1,7 @@
-/* Couche de données. Une seule interface, trois supports :
-   - "server"  : le serveur de la maison (server.mjs) – base SQLite, accès par code de séjour ;
+/* Couche de données. Une seule interface :
+   - "server"  : Netlify ou le serveur Node (api.mjs) – tous les appareils partagent, accès par code de séjour ;
    - "claude"  : la page publiée sur claude.ai – base partagée de la page ;
-   - "local"   : site sans serveur (Netlify) – tout reste dans la mémoire de l'appareil ;
+   - "local"   : sans serveur, ou tant que ADMIN_PASSWORD n'est pas défini – tout reste dans la mémoire de l'appareil ;
    - "preview" : aucun support disponible, rien n'est conservé. */
 window.Store = (() => {
   const COLS=['cards','config','partners','requests','reviews','photos','live','players','scores','votes','frames'];
@@ -45,22 +45,28 @@ window.Store = (() => {
     return true}
 
   async function serverMode(){
-    const r=await fetch('api/state').catch(()=>null);
-    if(!r||!(r.headers.get('content-type')||'').includes('json'))return false;
-    S.mode='server';
-    const load=async res=>{const j=await res.json();S.needCode=res.status===401;S.admin=!!j.admin;S.integrations=j.integrations||{};S.canWrite=S.canUpload=!S.needCode;
-      docs.clear();Object.entries(j.docs||{}).forEach(([k,v])=>docs.set(k,v));emit('all')};
-    w={set:(path,data)=>S.call('write',{path,data}),del:path=>S.call('write',{path,del:true}),
+    const q=new URLSearchParams(location.search),key=q.get('r'),code=q.get('s'),get=(u='')=>fetch('api/state'+u,{cache:'no-store'}).catch(()=>null);
+    let r=await get();if(!r||!(r.headers.get('content-type')||'').includes('json'))return false;
+    let j=await r.json();if(j.setup)return localMode();
+    /* Un lien de séjour (?s=) ou celui de Rhouma (?r=) ouvre la bonne porte, sauf pour l'équipe déjà connectée. */
+    if((key||code)&&!j.admin){try{await S.call(key?'rhouma':'join',key?{key}:{code});r=await get();j=await r.json()}catch(e){S.linkError=e.message}}
+    if(code)history.replaceState(null,'',location.pathname+location.hash);
+    S.mode='server';let v=0,writes=0,busy=false;
+    const load=(j,ok)=>{S.needCode=!ok;S.role=j.role||'';S.admin=!!j.admin;S.canWrite=S.canUpload=ok;v=j.v||0;const n=JSON.stringify(j.integrations||{}),ch=new Set();if(n!==JSON.stringify(S.integrations)){S.integrations=j.integrations||{};ch.add('config')}
+      const d=j.docs||{};for(const k of[...docs.keys()])if(!(k in d)){docs.delete(k);ch.add(k.split('/')[0])}for(const[k,x]of Object.entries(d))if(JSON.stringify(docs.get(k))!==JSON.stringify(x)){docs.set(k,x);ch.add(k.split('/')[0])}return ch};
+    w={set:async(path,data)=>{writes++;try{return await S.call('write',{path,data})}finally{writes++}},del:async path=>{writes++;try{return await S.call('write',{path,del:true})}finally{writes++}},
       upload:async b=>{const r=await fetch('api/upload',{method:'POST',headers:{'Content-Type':b.type},body:b});const j=await r.json();if(!r.ok)throw Error(j.error);return j},
       removeFile:id=>S.call('unfile',{id})};
     S.login=async pin=>{await S.call('login',{pin});location.reload()};
     S.join=async code=>{await S.call('join',{code});location.reload()};
     S.logout=async()=>{await S.call('logout');location.reload()};
-    await load(r);
-    if(!S.needCode){const es=new EventSource('api/events');let first=true;
-      es.onopen=()=>{S.stale=false;if(!first)fetch('api/state').then(load);first=false};
-      es.onerror=()=>{S.stale=true;emit('status')};
-      es.onmessage=e=>{const m=JSON.parse(e.data);if(m.reload)return location.reload();m.data?docs.set(m.path,m.data):docs.delete(m.path);emit(m.path.split('/')[0])}}
+    load(j,r.status===200);
+    /* Relecture : vive quand quelqu'un touche l'écran ou attend une réponse, tranquille le reste du temps. */
+    S.refresh=async()=>{if(busy||S.needCode)return;busy=true;const n=writes,r=await get('?v='+v);busy=false;if(!r||r.status>=500){if(!S.stale){S.stale=true;emit('status')}return}S.stale=false;if(r.status===401)return location.reload();const j=await r.json();if(j.same||n!==writes)return;load(j,true).forEach(emit)};
+    if(!S.needCode){const last=Date.now(),wait=()=>{const open=S.col('requests').some(r=>['nouveau','en_cours'].includes(r.status)&&Date.now()-r.at<72e5);return S.role==='staff'?8e3:open||Date.now()-(window.lastTouch||last)<12e4?8e3:6e4};
+      let k=0;
+      const tick=async()=>{if(!document.hidden&&Date.now()-k>=wait()-500){k=Date.now();await S.refresh()}setTimeout(tick,2e3)};k=Date.now();tick();
+      document.addEventListener('visibilitychange',()=>{if(!document.hidden)S.refresh()})}
     return true}
 
   /* Sans serveur : une petite base dans le navigateur (IndexedDB), propre à chaque appareil. */
