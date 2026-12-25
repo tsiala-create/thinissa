@@ -103,11 +103,14 @@ const PAGES={
     const find=h`<button class="find" data-act="find">${ico('search')}<span>Glaçons, plage, karaoké…</span></button>`;
     const bubs=h`<div class="bubs">${QUICK.map(([l,i,t])=>h`<button data-go="${t}"><i>${ico(i)}</i>${l}</button>`)}</div>`;
     const six=h`<div class="six">${CATS.map(catTile)}</div>`;
+    const live=Store.col('requests').filter(r=>['nouveau','en_cours'].includes(r.status)||r.status==='fait'&&Date.now()-r.at<36e5).sort((a,b)=>b.at-a.at).slice(0,3);
+    const track=live.length?h`<div class="track">${live.map(r=>h`<button data-act="rhouma"><i>${(r.sign||signOf(r)).split(' ')[0].replace(/\d+$/,'')}</i><span><b>${r.title}</b><span class="ln">${r.status==='fait'?'C’est fait':r.status==='en_cours'?'Rhouma s’en occupe'+(etaTxt(r)?', '+etaTxt(r):''):r.notified?'Rhouma est prévenu':'Demande envoyée'}</span></span><em class="s-${r.status}"></em></button>`)}</div>`:'';
+    const serv=h`<div class="serv">${[['bag','Il me manque','#manque'],['basket','Être livré','#manger'],['home','Réserver','resa'],['buoy','Un souci','#souci']].map(([i,l,t])=>h`<button ${t==='resa'?h`data-act="resa"`:h`data-go="${t}"`}><i>${ico(i)}</i>${l}</button>`)}</div>`;
     const adv=h`<button class="adv" ${a.go?h`data-go="${a.go}"`:'disabled'}><i>${ico(a.ic)}</i><span>${a.t}</span></button>`;
-    if(!P.length)return h`<div class="home"><div class="hi">${top}<p class="gd">Bonjour${g?' '+g:''}</p><h1>${'Qu’est-ce qu’il vous faut\u00a0?'}</h1>${find}${bubs}</div>${six}${adv}</div>`;
+    if(!P.length)return h`<div class="home"><div class="hi">${top}<p class="gd">Bonjour${g?' '+g:''}</p><h1>${'Qu’est-ce qu’il vous faut\u00a0?'}</h1>${find}${bubs}${track}</div>${six}${adv}</div>`;
     const t=todayI(P),k=Math.min(daySel??t,P.length-1),d=P[k],all=P.flatMap(x=>x.items),n=all.filter(x=>isDone(x.c.id)).length,pace=group().pace;
     const title=k!==t?d.label:k===0?'Aujourd’hui, on se pose':k===P.length-1?'Dernier jour, on savoure':{maison:'Aujourd’hui, on ne bouge pas',proche:'Aujourd’hui, cap sur la mer',loin:'Aujourd’hui, on explore'}[pace]||'Aujourd’hui';
-    return h`<div class="home mine"><div class="hi">${top}<p class="gd">${g?g+', votre':'Votre'} programme</p><h1>${title}</h1></div>
+    return h`<div class="home mine"><div class="hi">${top}<p class="gd">${g?g+', votre':'Votre'} programme</p><h1>${title}</h1></div>${track}${serv}
       <section class="prog"><div class="days" role="tablist">${P.map(x=>h`<button role="tab" data-day="${x.i}" aria-selected="${x.i===k}" class="${x.i===t?'now':''} ${x.items.every(y=>isDone(y.c.id))?'ok':''}"><b>${x.label}</b><span>${x.date.toLocaleDateString('fr-FR',{weekday:'short',day:'numeric'})}</span></button>`)}</div>
         <div class="pks">${d.items.map(itemHtml)}</div>
         <div class="score"><div class="bar"><i style="width:${n/all.length*100}%"></i></div><span>${n>=all.length?'Tout vécu, bravo':n+' sur '+all.length+' vécus'}</span></div></section>
@@ -149,9 +152,11 @@ const media=c=>{const q=encodeURIComponent(c.query||c.title);return h`<div class
 const waHere=()=>!isKiosk()||ls('wa')==='1';
 const sendBtn=(l='Demander à Rhouma')=>!waHere()||Store.integrations.notify?h`<button type="button" class="btn p" id="waGo">${l}</button>`:h`<a class="btn p" id="waGo" target="_blank" rel="noopener" href="#">${l}</a>`;
 const copyRow=(l,v)=>h`<div class="fact"><span class="ln">${l}</span><b class="big">${v}</b><button class="link" data-act="copy" data-v="${v}">Copier</button></div>`;
+const etaTxt=r=>r.eta?r.slot==='soir'?'ce soir':r.slot==='demain'?'demain':'vers '+hm(new Date(r.eta)):'';
+const signOf=r=>{const g=id=>SIGNS[id]?.[0]||'🛎️';if(r.kind==='courses')return r.note.split(', ').map(x=>{const m=x.match(/^(\d+) × (.+)$/),b=m&&BASKET.find(b=>b[1]===m[2]);return b?g(b[0])+m[1]:'💬'}).join(' ');return g(r.card)+(['order','book','dinner'].includes(r.kind)?' 👥'+r.qty:'')};
 const reqHtml=(r,team)=>h`<article class="req" data-req="${r._id}"><header><span>${r.title}${r.qty>1&&['order','book','dinner'].includes(r.kind)?', '+r.qty+' personnes':''}</span><time>${when(r.at)}</time></header>${(r.when||r.note)&&h`<p class="note">${[r.when,r.note].filter(Boolean).join('. ')}</p>`}
-  ${r.status in STEPS?h`<div class="steps">${['Notée','En cours','Faite'].map((t,i)=>h`<div class="${i<=STEPS[r.status]?'on':''}"><i></i>${t}</div>`)}</div>`:h`<p><b>${r.status==='annule'?'Annulée':'Non disponible'}</b></p>`}
-  ${r.reply&&h`<p class="reply">${r.reply}</p>`}${team?TeamReq(r):r.status==='nouveau'&&h`<button class="link" data-act="cancel" data-id="${r._id}">Annuler</button>`}</article>`;
+  ${r.status in STEPS?h`<div class="steps">${['Envoyée','Bien reçu','C’est fait'].map((t,i)=>h`<div class="${i<=STEPS[r.status]?'on':''}"><i></i>${t}</div>`)}</div>`:h`<p><b>${r.status==='annule'?'Annulée':'Non disponible'}</b></p>`}
+  ${r.status==='en_cours'&&h`<p class="reply">Rhouma s’en occupe${etaTxt(r)?h`. Prévu <b>${etaTxt(r)}</b>`:''}.</p>`}${r.reply&&h`<p class="reply">${r.reply}</p>`}${team?TeamReq(r):r.status==='nouveau'&&h`<button class="link" data-act="cancel" data-id="${r._id}">Annuler</button>`}</article>`;
 const reqText=r=>{const g=guestName();return['Bonjour Rhouma !',r.kind==='courses'?'Il nous manque :\n'+r.note.split(', ').map(x=>'- '+x).join('\n'):r.kind==='message'?r.note:`${r.kind==='book'?'Nous aimerions réserver':'Nous aimerions'} : ${r.title}`,['order','book','dinner'].includes(r.kind)&&`Nous sommes ${r.qty}.`,r.when&&`Quand : ${r.when.toLowerCase()}`,r.kind!=='courses'&&r.kind!=='message'&&r.note,g&&`Séjour : ${g}`].filter(Boolean).join('\n')};
 /* La demande en cours, lue dans le formulaire affiché */
 const cf=()=>$('#sheet').open?$('#sheet #reqForm'):$('#page #reqForm');
@@ -162,7 +167,7 @@ function current(){const f=cf();if(!f)return null;const id=f.dataset.id,base={st
   return{...base,title:c.title,card:id,kind:c.type,qty:+($('#qty')?.value||1),note:n}}
 function syncSend(){const a=cf()?.querySelector('#waGo'),r=current();if(!a||!r)return;if(a.tagName==='A')a.href=waUrl(card(r.card),reqText(r));a.classList.toggle('dim',!!r.empty)}
 async function send(e){const r=current();if(!r)return;if(r.empty){e.preventDefault();$('#msg')?.focus();return toast(r.kind==='courses'?'Touchez + à côté de ce qu’il vous faut.':'Écrivez d’abord votre message.')}
-  delete r.empty;const id=Store.newId();if(await attempt(()=>Store.set('requests/'+id,r))){if(r.kind==='courses'){for(const k in basket)delete basket[k];other='';document.activeElement?.blur?.();renderPage()}setTimeout(()=>openSheet('sent',id),e.currentTarget?0:250)}}
+  delete r.empty;r.sign=signOf(r);const id=Store.newId();if(await attempt(()=>Store.set('requests/'+id,r))){if(r.kind==='courses'){for(const k in basket)delete basket[k];other='';document.activeElement?.blur?.();renderPage()}setTimeout(()=>openSheet('sent',id),e.currentTarget?0:250)}}
 const VIEWS={
   card(id){const c=card(id);if(!c)return h`${X}<div class="bodyy"><h2>Cette page n’est plus disponible</h2></div>`;const T=c.type,off=c.available===false,mine=tips().filter(t=>t.card===id);let act='';
     if(off)act=h`<p class="good">Indisponible pour le moment.</p>`;
@@ -177,12 +182,13 @@ const VIEWS={
       ${act}${T==='dinner'?h`<div class="lab">La musique qui va avec${media(c)}</div>`:''}${c.ask&&T==='info'?h`<form id="reqForm" data-id="${id}" data-ask="1">${sendBtn(c.cta)}</form>`:''}${L.length?h`<div class="btns">${L.map(l=>linkOut(l[1],l[0]))}</div>`:''}${c.how&&h`<p class="note">${c.how}</p>`}
       ${!['souci','hote'].includes(c.cat)&&h`<div class="btns"><button class="btn alt" data-done="${id}" aria-pressed="${isDone(id)}">${isDone(id)?'Fait, annuler':'C’est fait'}</button><button class="btn alt" data-act="tip" data-id="${id}">Une astuce ?</button></div>`}</div>`},
   find(){return h`${X}<div class="bodyy fnd"><h2>Dites-nous</h2><input id="fq" type="search" autocomplete="off" aria-label="Chercher" placeholder="Glaçons, wifi, poisson…"><div id="fr">${found('')}</div></div>`},
+  resa(){return h`${X}<div class="bodyy"><h2>Réserver</h2><div class="list">${allCards().filter(c=>c.type==='book'&&c.available!==false).map(line)}</div></div>`},
   rhouma(){const o=house(),c=card('rhouma')||{},n=(o.phone||'').replace(/[^\d+]/g,''),l=Store.col('requests').sort((a,b)=>b.at-a.at);return h`${X}<div class="bodyy"><div class="host">${c.img&&own(c.img)?h`<img class="face" src="${img(c.img)}" alt="Rhouma">`:h`<span class="face">R</span>`}<div><h2>Rhouma</h2><p class="ln">Il a sa voiture, et réponse à presque tout.</p></div></div>
-    <div class="qk"><button data-go="#manger">${ico('plate')}Être livré</button><button data-go="#manque">${ico('bag')}Il me manque…</button><button data-go="manara">${ico('home')}Réserver une table</button><button data-go="#souci">${ico('buoy')}Un souci</button></div>
+    <div class="qk"><button data-go="#manger">${ico('plate')}Être livré</button><button data-go="#manque">${ico('bag')}Il me manque…</button><button data-act="resa">${ico('home')}Réserver</button><button data-go="#souci">${ico('buoy')}Un souci</button></div>
     <form id="reqForm" data-id="msg"><textarea id="msg" maxlength="600" aria-label="Votre message" placeholder="Ou écrivez-lui ce que vous voulez…"></textarea>${sendBtn('Envoyer à Rhouma')}</form>${n&&!isKiosk()?h`<a class="btn alt" href="tel:${n}">Appeler</a>`:n?h`<p class="note">Ou appelez le ${o.phone}</p>`:''}
     <p class="note">Dans la maison, demandez Douaa.</p>${l.length?h`<h3>Vos demandes</h3><div id="live">${l.map(r=>reqHtml(r))}</div>`:''}<div class="lk"><button class="link" data-act="hello">Refaire l’accueil</button><button class="link" data-act="team">Espace équipe</button></div></div>`},
   sent(id){const r=Store.get('requests/'+id);if(!r)return h`${X}<div class="bodyy"><h2>Demande effacée</h2></div>`;const k=!waHere(),n=waNum(card(r.card));
-    return h`${X}<div class="bodyy ctr"><h2>${r.notified?'Rhouma est prévenu':k?'Presque fini':'C’est noté'}</h2>${r.notified?h`<p>Sa réponse s’affichera ici et dans « Rhouma ».</p>`:k?n?h`<div class="qrb">${qr(waUrl(card(r.card),reqText(r)))}</div><p class="big">Scannez, puis appuyez sur envoyer.</p><p class="note">Le message est déjà écrit pour Rhouma.</p>`:h`<p>Demande enregistrée. Prévenez aussi Rhouma ou Douaa de vive voix.</p>`:Store.integrations.notify?h`<p>Il reste à prévenir Rhouma.</p><a class="btn p" target="_blank" rel="noopener" href="${waUrl(card(r.card),reqText(r))}">Lui écrire sur WhatsApp</a>`:h`<p>Appuyez sur envoyer dans WhatsApp, et Rhouma s’en occupe.</p>`}
+    return h`${X}<div class="bodyy ctr"><h2>${r.notified?'Rhouma est prévenu':k?'Presque fini':'C’est noté'}</h2>${r.notified?h`<p>Son téléphone a sonné. Dès qu’il répond, vous le voyez ici.</p>`:k?n?h`<div class="qrb">${qr(waUrl(card(r.card),reqText(r)))}</div><p class="big">Scannez, puis appuyez sur envoyer.</p><p class="note">Le message est déjà écrit pour Rhouma.</p>`:h`<p>Demande enregistrée. Prévenez aussi Rhouma ou Douaa de vive voix.</p>`:Store.integrations.notify?h`<p>Il reste à prévenir Rhouma.</p><a class="btn p" target="_blank" rel="noopener" href="${waUrl(card(r.card),reqText(r))}">Lui écrire sur WhatsApp</a>`:h`<p>Appuyez sur envoyer dans WhatsApp, et Rhouma s’en occupe.</p>`}
       <div id="live1">${reqHtml({...r,_id:id})}</div><button class="btn alt" data-act="close">Terminé</button></div>`},
   qr(a){return h`${X}<div class="bodyy ctr"><h2>${a.l}</h2><div class="qrb">${qr(a.u)}</div><p>Scannez avec votre téléphone.</p></div>`},
   tip(id){return h`${X}<div class="bodyy"><h2>Votre astuce</h2><p>Pour : ${card(id)?.title}</p>${tipForm(id)}</div>`},
@@ -215,8 +221,8 @@ function veille(on){if(on===vOn)return;vOn=on;const v=$('#veille');clearInterval
   v.classList.remove('bye');v.hidden=false;v.classList.add('first');setTimeout(()=>v.classList.remove('first'),3100);tick();nextScene();vt=setInterval(nextScene,7500)}
 $('#veille').addEventListener('click',e=>{if(isTv())return;const g=e.target.closest('[data-vgo]')?.dataset.vgo;veille(false);e.stopPropagation();if(Store.needCode||maybeHello())return;if(g)go(g)});
 const tick=()=>{const t=hm(new Date());for(const e of[$('#now'),$('#vnow')])if(e&&e.textContent!==t)e.textContent=t;const s=$('#vsun');if(s)s.textContent=hm(sunset())};
-let last=Date.now();for(const n of['pointerdown','keydown','input','touchstart','wheel'])addEventListener(n,()=>last=Date.now(),{passive:true,capture:true});
-setInterval(()=>{tick();if(!isKiosk()||vOn||!$('#team').hidden)return;const lim=$('#stage').open||$('#studio').open?300:Math.max(20,+house().idle||75);if(Date.now()-last>lim*1000)veille(true)},2000);
+let last=Date.now();for(const n of['pointerdown','keydown','input','touchstart','wheel'])addEventListener(n,()=>window.lastTouch=last=Date.now(),{passive:true,capture:true});
+setInterval(()=>{tick();if(!isKiosk()||vOn||!$('#team').hidden||!$('#rh').hidden)return;const lim=$('#stage').open||$('#studio').open?300:Math.max(20,+house().idle||75);if(Date.now()-last>lim*1000)veille(true)},2000);
 setInterval(()=>{if(!vOn&&page==='home'&&!Store.needCode)renderPage()},6e5);
 let lock=null;const awake=async()=>{if((isKiosk()||isTv())&&!document.hidden&&navigator.wakeLock)try{lock=await navigator.wakeLock.request('screen')}catch{}};document.addEventListener('visibilitychange',awake);
 function setKiosk(on){root.classList.toggle('kiosk',on);ls('kiosk',on?1:0);awake();last=Date.now()}
@@ -224,7 +230,7 @@ function setKiosk(on){root.classList.toggle('kiosk',on);ls('kiosk',on?1:0);awake
 /* ---------- la première rencontre : le mot de Rym et Taher, quelques questions, puis le programme ---------- */
 let hi=null,ht=[];
 const hstop=()=>{ht.forEach(clearTimeout);ht=[]};
-function maybeHello(){if(isTv()||Store.needCode||Store.mode==='loading'||group()||!$('#team').hidden)return false;hello();return true}
+function maybeHello(){if(isTv()||Store.needCode||Store.mode==='loading'||group()||!$('#team').hidden||!$('#rh').hidden)return false;hello();return true}
 function hello(){const g=group(),s=stay(),live=!s.closed&&!s.demo;hi={k:0,name:g?.name||(live&&s.guest)||'',from:g?.from||(live&&s.from)||isoD(new Date()),to:g?.to||(live&&s.to)||isoD(new Date(Date.now()+3*DAY)),who:g?.who||'',kids:g?.kids??null,pace:g?.pace||'',eat:g?.eat||[],help:g?.help??null};if($('#sheet').open)$('#sheet').close();$('#hello').hidden=false;helloStep()}
 const hsteps=()=>['hi','name','dates','who','pace','eat',...(hi.eat.includes('cuisine')?['help']:[]),'build'];
 const opt=(a,v,ic,t,sub,on)=>h`<button data-h="${a}" data-v="${v}" aria-pressed="${!!on}"><i>${ico(ic)}</i><b>${t}</b>${sub&&h`<span>${sub}</span>`}</button>`;
@@ -264,10 +270,15 @@ const mins=d=>{const[a,b]=d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2
 function nudgeFor(slot){const P=programme(),g=group(),ok=id=>!isDone(id)&&card(id)&&card(id).available!==false&&!(g?.kids&&PROG.noKids.includes(id)),mine=P.length?P[todayI(P)].items.map(x=>x.c.id).filter(x=>x!=='touche'&&ok(x)):[];
   return card(slot[4].find(id=>mine.includes(id))||(slot[0]==='soir'||slot[0]==='midi'?null:mine[0])||slot[4].find(ok))}
 function showNudge(slot){const c=nudgeFor(slot),e=$('#nudge');if(!c)return false;put(e,h`${vis(c)}<div><p class="ln">${guestName()?guestName()+'. ':''}${slot[3]}</p><b>${c.title}</b></div><button class="x" data-n="x" aria-label="Fermer">×</button><div class="btns"><button class="btn p" data-n="go" data-id="${c.id}">On y va</button><button class="btn alt" data-n="done" data-id="${c.id}">C’est fait</button></div>`);e.hidden=false;chime();clearTimeout(showNudge.t);showNudge.t=setTimeout(()=>e.hidden=true,12e5);return true}
-function checkNudge(now=new Date()){if(isTv()||house().noNudge||!group()||!$('#nudge').hidden||!$('#hello').hidden||!$('#team').hidden||[$('#sheet'),$('#stage'),$('#studio')].some(d=>d.open))return;
+function checkNudge(now=new Date()){if(isTv()||house().noNudge||!group()||!$('#nudge').hidden||!$('#hello').hidden||!$('#team').hidden||!$('#rh').hidden||[$('#sheet'),$('#stage'),$('#studio')].some(d=>d.open))return;
   const m=mins(now),s=mins(sunset(now)),sl=NUDGES.find(([,a,b])=>a<0?m>=s+a&&m<=s+b:m>=a&&m<=b);if(!sl)return;const key=now.toDateString()+sl[0]+group().at,l=(ls('nudges')||'').split('|');if(l.includes(key))return;ls('nudges',[...l,key].slice(-12).join('|'));return showNudge(sl)}
 $('#nudge').addEventListener('click',e=>{const b=e.target.closest('[data-n]');if(!b)return;e.stopPropagation();$('#nudge').hidden=true;if(b.dataset.n==='x')return;if(vOn)veille(false);b.dataset.n==='go'?openCard(b.dataset.id):toggleDone(b.dataset.id)});
 setInterval(()=>checkNudge(),2e4);
+
+/* ---------- la réponse de Rhouma s'affiche d'elle-même, même en veille ---------- */
+let before=null;
+function watchReqs(){const now=Object.fromEntries(Store.col('requests').map(r=>[r._id,[r.status,r.eta||0]]));if(before&&!isTv()&&$('#team').hidden&&$('#rh').hidden)for(const r of Store.col('requests')){const o=before[r._id];if(!o||String(o)===String(now[r._id])||!['en_cours','fait','refuse'].includes(r.status))continue;
+    if(sheet?.view==='sent'&&sheet.arg===r._id){chime();continue}const e=$('#nudge');put(e,h`<span class="ph art t-pink emo">${(r.sign||'🛎️').split(' ')[0].replace(/\d+$/,'')}</span><div><p class="ln">Rhouma vous répond</p><b>${r.status==='fait'?'C’est fait':r.status==='refuse'?'Pas possible cette fois':etaTxt(r)?'Prévu '+etaTxt(r):'Bien reçu'}</b><p>${r.title}</p></div><button class="x" data-n="x" aria-label="Fermer">×</button>`);e.hidden=false;chime();clearTimeout(showNudge.t);showNudge.t=setTimeout(()=>e.hidden=true,45e3)}before=now}
 
 /* ---------- télévision : la veille tourne, et ce qu’on envoie passe devant ---------- */
 let shown=null;
@@ -279,7 +290,7 @@ function setTv(on){root.classList.toggle('tv',on);if(on){vOn=false;veille(true);
 
 /* ---------- actions ---------- */
 const ACT={
-  close:()=>$('#sheet').close(),team:()=>{location.hash='equipe'},find:()=>{openSheet('find');$('#fq').focus()},rhouma:()=>openSheet('rhouma'),veille:()=>veille(true),hello:()=>hello(),
+  close:()=>$('#sheet').close(),team:()=>{location.hash='equipe'},find:()=>{openSheet('find');$('#fq').focus()},rhouma:()=>openSheet('rhouma'),resa:()=>openSheet('resa'),veille:()=>veille(true),hello:()=>hello(),
   askq:()=>{const q=$('#fq').value.trim();openSheet('rhouma');$('#msg').value=q;syncSend()},qr:b=>openSheet('qr',{u:b.dataset.u,l:b.dataset.l}),tip:b=>openSheet('tip',b.dataset.id),
   share:async()=>{if(isKiosk())return openSheet('qr',{u:socialLinks().website||socialLinks().instagram||'https://wa.me/?text='+encodeURIComponent(shareText()),l:'Montrer la maison'});if(navigator.share)try{return await navigator.share({text:shareText()})}catch(e){if(e.name==='AbortError')return}copyText(shareText())},
   cancel:b=>attempt(()=>Store.merge('requests/'+b.dataset.id,{status:'annule'}),'Annulé. Prévenez aussi Rhouma.'),
@@ -289,7 +300,7 @@ const ACT={
 document.addEventListener('click',e=>{
   const ext=isKiosk()&&e.target.closest('a[target=_blank]');if(ext&&!(waHere()&&ext.href.startsWith('https://wa.me/'))){e.preventDefault();return openSheet('qr',{u:ext.href,l:ext.querySelector('b')?.textContent||ext.textContent.trim()})}
   if(e.target.closest('#waGo')){syncSend();return void send(e)}
-  const b=e.target.closest('button');if(!b||b.closest('#team')&&!b.dataset.act||b.closest('#veille,#hello,#nudge'))return;const d=b.dataset;
+  const b=e.target.closest('button');if(!b||b.closest('#team')&&!b.dataset.act||b.closest('#veille,#hello,#nudge,#rh'))return;const d=b.dataset;
   if(d.go)go(d.go);
   else if(d.act&&ACT[d.act])ACT[d.act](b);
   else if(d.done)toggleDone(d.done);
