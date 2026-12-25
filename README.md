@@ -1,45 +1,39 @@
 # THINISSA EXPERIENCE
 
-La borne d'accueil de la Villa Thinissa, à Cap Zebib : le mot de Rym et Taher, quelques questions, puis un programme jour par jour et les demandes à Rhouma.
+La conciergerie de la Villa Thinissa, à Cap Zebib. Le voyageur demande depuis la tablette ou son téléphone ; le téléphone de Rhouma sonne ; il répond en trois gestes ; le voyageur voit l'heure prévue.
 
-## Démarrer
+## Mettre en ligne sur Netlify
 
-Node 22.13 ou plus. Lancer `npm install` (il ne sert qu'aux polices), définir la variable ADMIN_PASSWORD (10 caractères au moins), lancer `node server.mjs`, puis ouvrir http://localhost:3000/#equipe
+1. Importer ce dépôt : `netlify.toml` règle la construction.
+2. Dans les variables d'environnement du site, ajouter ADMIN_PASSWORD : le mot de passe de l'équipe, 10 caractères au moins.
+3. Relancer un déploiement.
 
-## Mettre en ligne
+Les données et les photos vont dans Netlify Blobs, rien d'autre à installer. Tant que ADMIN_PASSWORD manque, le site fonctionne seul, chaque appareil gardant ses propres données.
 
-Un hébergeur Docker ou Node, avec un **disque persistant** monté sur DATA_DIR et du https.
+## Relier le téléphone de Rhouma
 
-| Variable | Rôle |
-|---|---|
-| ADMIN_PASSWORD | Mot de passe de l'équipe, obligatoire |
-| DATA_DIR | Dossier de la base et des photos, à sauvegarder |
-| PORT | 3000 par défaut |
-| PUBLIC_URL | Adresse publique du site |
-| HTTPS=1 et TRUST_PROXY=1 | Lorsque l'hébergeur gère le https |
-| NOTIFY_URL | Facultatif : adresse https qui reçoit chaque demande en texte simple |
-| HA_URL et HA_TOKEN | Facultatif : Home Assistant, pour l'éclairage |
-
-## Ouvrir sur Netlify
-
-Importer le dépôt : `netlify.toml` règle tout. Cette version n'a pas de serveur : réponses, demandes et photos restent sur l'appareil, et l'espace équipe s'ouvre sans mot de passe, sur les seules données de cet appareil. Pour partager entre tablette, téléphones et TV, utiliser le serveur ci-dessus.
+Espace équipe (`/#equipe`), « Maison » : ouvrir le lien ou le QR code sur son téléphone, toucher « Commencer », accepter les notifications. Sur iPhone, l'ajouter d'abord à l'écran d'accueil. « Envoyer un essai » vérifie que ça sonne. « Changer le lien » coupe un téléphone perdu.
 
 ## À chaque séjour
 
-1. Espace équipe, « Séjour » : saisir le nom, ouvrir le séjour. Un code est créé.
+1. « Séjour » : saisir le nom, ouvrir le séjour. Un code est créé.
 2. Envoyer le lien aux voyageurs, ouvrir le lien borne sur la tablette.
-3. Au départ, clôturer : nom, réponses, demandes et photos sont effacés.
+3. Au départ, clôturer : nom, réponses, demandes et photos des voyageurs sont effacés.
 
-## La borne
+## Réglages facultatifs
 
-Le lien borne finit par #borne ; l'appareil s'en souvient, #telephone annule. Mettre le navigateur en plein écran. La veille se lance après 75 secondes. Les demandes deviennent des QR codes, ou s'ouvrent dans le WhatsApp de la tablette (« Maison »).
+| Variable | Rôle |
+|---|---|
+| PUBLIC_URL | Adresse publique, si elle diffère de celle du site |
+| NOTIFY_URL | Adresse https qui reçoit aussi chaque demande en texte simple |
+| HA_URL et HA_TOKEN | Home Assistant, pour l'éclairage |
 
-## Les photos
+## Sans Netlify
 
-Uniquement celles de la maison : espace équipe, « Photos ». Sans photo, une carte porte un dessin aux couleurs de Thinissa.
+Node 22.13 ou plus : `npm install`, `npm run build`, puis `node server.mjs` avec ADMIN_PASSWORD défini. DATA_DIR garde les données. Un Dockerfile est fourni.
 
 ## Où changer quoi
 
-- public/content.js : contenus de départ, mot d'accueil (WELCOME), règles du programme (PROG), rappels (NUDGES).
-- public/app.js : parcours voyageur. admin.js : équipe. play.js : jeux. studio.js : cadres photo.
-- server.mjs : base SQLite, droits, synchronisation, photos.
+- public/content.js : contenus, mot d'accueil (WELCOME), images et mots de Rhouma (SIGNS), programme (PROG), rappels (NUDGES).
+- public/app.js : voyageur. rhouma.js : écran de Rhouma. admin.js : équipe. store.js : données.
+- api.mjs : règles, droits et notifications. netlify/functions/api.mjs et server.mjs les font tourner.
