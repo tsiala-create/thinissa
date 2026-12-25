@@ -7,7 +7,8 @@
     "node": ">=22.13"
   },
   "scripts": {
-    "start": "node server.mjs"
+    "start": "node server.mjs",
+    "build": "node build.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bodoni-moda": "^5.0.0",
